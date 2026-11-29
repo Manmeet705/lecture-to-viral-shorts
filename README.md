@@ -3,9 +3,11 @@
 An agent skill (Claude Code + Codex) that turns long lecture / screen-share recordings into
 viral-ready **YouTube Shorts / Instagram Reels**:
 
-- finds the best explanation of a topic via Whisper transcription (works with Hinglish)
+- finds the best explanation of a topic via robust chunked Whisper transcription (`large-v3-turbo`,
+  quality-checked chunks with automatic fallback models; works with Hindi/Hinglish)
 - cuts 30 s or ~60 s multi-clip portrait shorts: shared screen on top, presenter webcam below
-- reel-style word-by-word highlighted captions on the split line
+- reel-style highlighted captions on the split line - English by default (translated per spoken
+  phrase, exactly timed), or Hinglish on request
 - original, royalty-free synthesized background music + whoosh/pop/flash effects
 - transparent logo watermark (top-right)
 - neon "motion-designer showreel" maths motion graphics replacing the screen panel
@@ -21,6 +23,7 @@ change the paths at the top of `scripts/mg_engine.py` / `--font` in `captions.py
 git clone https://github.com/<you>/lecture-to-viral-shorts ~/.agents/skills/lecture-to-viral-shorts
 ln -s ~/.agents/skills/lecture-to-viral-shorts ~/.claude/skills/lecture-to-viral-shorts   # Claude Code
 ln -s ~/.agents/skills/lecture-to-viral-shorts ~/.codex/skills/lecture-to-viral-shorts    # Codex
+# (or clone straight into ~/.claude/skills and symlink ~/.codex/skills to it)
 ```
 Then ask: *"Make a 60-second short explaining X from lecture.mp4 with captions, music, my logo
 watermark and motion graphics, and name it to go viral."*
@@ -30,8 +33,9 @@ watermark and motion graphics, and name it to go viral."*
 SKILL.md                    workflow the agent follows
 scripts/setup_env.sh        venv with dependencies
 scripts/probe.py            info / contact sheets / frames
-scripts/transcribe.py       word-timestamped transcript (faster-whisper)
+scripts/transcribe.py       robust word-timestamped transcript (VAD chunks + quality checks + fallbacks)
 scripts/cut_portrait.py     cut + join clips into split 1080x1920 short
+scripts/phrases.py          split the short's transcript into timed phrases for English captions
 scripts/captions.py         highlighted reel captions as PNG overlay track
 scripts/make_audio_assets.py  original music, whoosh, pop
 scripts/watermark.py        transparent logo watermark

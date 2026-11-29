@@ -4,8 +4,11 @@
               [--keywords "SST,SSR,R²"] [--pop-words "SST,SSR,SSE,R²"]
 CAPTIONS.json: [{"start":0.0,"end":3.86,"text":"Isko hum bolenge Sum of Squares Total (SST)"}, ...]
   times are seconds in the SHORT; text is your cleaned Roman-script Hinglish.
---words: transcribe.py output of the short itself; its word timings place each
-  caption word (otherwise words are spread evenly over the line).
+--text-key: field holding the caption text (default "text"; use "en" for phrases.py files).
+--words: transcribe.py output of the short itself. Its word timings are used ONLY when a
+  line has exactly as many caption words as spoken words (same-language captions);
+  otherwise the line's words are spread over its [start,end] weighted by word length,
+  so translated (English) captions stay inside the phrase they translate.
 Writes OUTDIR/list.txt (ffconcat, overlay at y = top_h - 120), OUTDIR/pops.json
 (times of key-term words, for pop sound effects).
 Style: 2-3 words at a time, white bold with black stroke on a dark rounded bar,
@@ -15,7 +18,7 @@ import argparse, json, os, re
 from PIL import Image, ImageDraw, ImageFont
 ap = argparse.ArgumentParser(); ap.add_argument("captions"); ap.add_argument("outdir")
 ap.add_argument("--dur", type=float, required=True); ap.add_argument("--words")
-ap.add_argument("--keywords", default=""); ap.add_argument("--pop-words", default="")
+ap.add_argument("--text-key", default="text"); ap.add_argument("--keywords", default=""); ap.add_argument("--pop-words", default="")
 ap.add_argument("--font", default="/System/Library/Fonts/Supplemental/Arial Black.ttf")
 ap.add_argument("--active", default="255,90,40"); ap.add_argument("--keycolor", default="255,214,0")
 a = ap.parse_args()
@@ -26,10 +29,12 @@ KEYS = {k.strip().lower() for k in a.keywords.split(",") if k.strip()}
 POPS = {k.strip().lower() for k in a.pop_words.split(",") if k.strip()}
 words = []
 for sg in segs:
-    s, e = sg["start"], sg["end"]; toks = sg["text"].split(); n = len(toks)
+    s, e = sg["start"], sg["end"]; toks = sg.get(a.text_key, "").split(); n = len(toks)
+    if not n: continue
     ww = [x for x in wt if s - .05 <= x[0] < e]
+    wl = [len(strip(t)) + 2 for t in toks]; cum = [sum(wl[:i]) / sum(wl) for i in range(n)]
     for i, t in enumerate(toks):
-        st = ww[min(int(i * len(ww) / n), len(ww) - 1)][0] if ww else s + (e - s) * i / n
+        st = ww[i][0] if len(ww) == n else s + (e - s) * cum[i]
         words.append({"t": t, "s": max(st, s), "seg_end": e})
 for i, w in enumerate(words):
     nx = words[i + 1]["s"] if i + 1 < len(words) else w["seg_end"]

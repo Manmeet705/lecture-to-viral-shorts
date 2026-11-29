@@ -1,6 +1,6 @@
 ---
 name: lecture-to-viral-shorts
-description: Turn a long lecture / screen-share recording (any language incl. Hinglish) into viral-ready YouTube Shorts and Instagram Reels - find the best segment(s) on a topic from the transcript, cut 30 s or ~60 s portrait shorts in a split layout (shared screen top, presenter webcam bottom), add word-by-word highlighted reel captions on the split line, original royalty-free background music, whoosh/pop/flash effects, a transparent logo watermark, neon maths/explainer motion graphics replacing the screen panel, then give them viral file names plus YouTube titles, descriptions, tags, Instagram captions and hashtags. Use when the user asks to extract/make shorts, reels or clips from a long video, add captions/music/effects/watermark/motion graphics to shorts, or name/caption shorts to go viral.
+description: Turn a long lecture / screen-share recording (any language incl. Hinglish) into viral-ready YouTube Shorts and Instagram Reels - find the best segment(s) on a topic from the transcript, cut 30 s or ~60 s portrait shorts in a split layout (shared screen top, presenter webcam bottom), add exactly-timed English (or Hinglish) word-highlighted reel captions on the split line, original royalty-free background music, whoosh/pop/flash effects, a transparent logo watermark, neon maths/explainer motion graphics replacing the screen panel, then give them viral file names plus YouTube titles, descriptions, tags, Instagram captions and hashtags. Use when the user asks to extract/make shorts, reels or clips from a long video, add captions/music/effects/watermark/motion graphics to shorts, or name/caption shorts to go viral.
 ---
 
 # Lecture → viral Shorts / Reels
@@ -32,8 +32,20 @@ proven motion-graphics example (Coefficient of Determination) to copy from.
 - `python3 scripts/probe.py info VIDEO` (duration, resolution).
 - `python3 scripts/probe.py sheet VIDEO sheet.jpg --every 120` and view it: find where the topic is
   on screen (slides/notebook headings). Then a finer sheet around it (`--start --end --every 30`).
-- `$PY scripts/transcribe.py VIDEO t.json --start S --dur D --model small` over that window
-  (≈10–15 min). Read the timestamped lines; pick the sentences that explain the concept.
+- `$PY scripts/transcribe.py VIDEO t.json --start S --dur D` over that window (≈10–15 min; run in the
+  background, ~1× real time on CPU). Read the timestamped lines; pick the sentences that explain the
+  concept. For a quick scan of a whole long lecture you may add `--model small`, but always re-transcribe
+  the chosen window/short with the default model before writing captions.
+
+#### Transcription models (do not change without reason)
+- Default `large-v3-turbo` (int8, CPU): accurate for Hindi/Hinglish/English, fast enough. First run
+  downloads ~1.6 GB. Fallbacks `medium,small` and auto-language are tried automatically per chunk.
+- `transcribe.py` splits speech with VAD into independent ≤20 s chunks, quality-checks each one
+  (coverage, word probability, logprob, repetition, stacked timestamps) and retries weak chunks, so a
+  bad stretch can't wipe out the rest. Lines marked `??` and `OUT.review.txt` list chunks that still
+  failed: listen to them (`probe.py frame` + the audio) and correct the text yourself; never guess.
+- Never use a single `medium`/`small` pass with `--lang hi` for final captions: it silently stops after a
+  few seconds or outputs garbage on code-mixed audio.
 
 ### 2. Choose clips (story first)
 - 30 s short: one continuous, self-contained explanation.
@@ -51,14 +63,29 @@ top_h 1180). Webcam tiles are usually bottom-right.
 Write a config and run `python3 scripts/cut_portrait.py cfg.json` (see docstring). It prints `joins`.
 Save as e.g. `<Topic> Short (Portrait).mp4`. Extract a still at mid-point to verify the layout.
 
-### 5. Verify coverage (required for "complete" shorts)
-`$PY scripts/transcribe.py SHORT.mp4 s.json --model medium` → read it back and confirm every part of
-the concept is actually spoken, in order. Fix clip choices if anything is missing. Report the check.
+### 5. Transcribe the finished short (always)
+`$PY scripts/transcribe.py SHORT.mp4 s.json` (default model; times are seconds in the short).
+Check `s.review.txt` is empty; fix any `??` chunks by ear. For "complete" shorts, confirm every part
+of the concept is actually spoken, in order, and fix clip choices if anything is missing.
 
-### 6. Captions
-Rewrite `s.json` segments into clean **Roman-script** captions (Hinglish stays Hinglish; correct
-technical terms; add key acronyms like "(SST)"). Save `captions.json` (`start`,`end`,`text`, short time).
-`$PY scripts/captions.py captions.json capdir --dur DUR --words s.json --keywords "SST,SSR,..." --pop-words "SST,SSR,..."`
+### 6. Captions (default: ENGLISH, exactly timed)
+Unless the user asks for Hinglish/Hindi captions, captions are **English**:
+1. `python3 scripts/phrases.py s.json phrases.json` → timed phrases cut at real pauses (printed table).
+2. Fill each phrase's `"en"` with a short, correct English rendering of `"src"`: same meaning as the
+   speaker, technical terms exact (covariance, R², SST…), ≤ ~7 words, natural English, no filler
+   ("theek hai" → `""`). Translate the phrase you see; never shift `start`/`end` and never move words
+   between phrases (that is what desyncs captions). You may merge two adjacent phrases (start of the
+   first, end of the second) if a sentence needs it.
+3. `$PY scripts/captions.py phrases.json capdir --text-key en --dur DUR --words s.json --keywords "..." --pop-words "..."`
+
+Hinglish captions (only when asked): write Roman-script Hinglish in `captions.json` with **one caption
+word per spoken word** in each line, using that line's word times from `s.json`, then run captions.py
+with `--words s.json` (word timings are used only when the counts match, otherwise the line is spread
+by word length). Correct technical terms (e.g. speaker says "zero variance" meaning covariance → write
+"covariance"), and mention such corrections in the report.
+
+Verify sync: grab stills at 6+ word start times from `s.json` and check that the highlighted word /
+caption line matches what is being said at that moment.
 
 ### 7. Audio + watermark
 - `$PY scripts/make_audio_assets.py audiodir --dur <DUR+4>` (vary `--seed/--bpm` per video).
@@ -88,6 +115,6 @@ Instagram caption/hashtags from the same reference. Explain briefly that filenam
 title; reach comes from title, caption, hashtags, hook and retention.
 
 ## Report
-Give the final file links, which lecture timestamps were used and why, what was verified (stills,
+Give the final file links, the caption language and any `??`/corrected lines, which lecture timestamps were used and why, what was verified (stills,
 re-transcription, loudness) and what was not (no full real-time watch), and confirm temp cleanup and
 that originals are untouched.
