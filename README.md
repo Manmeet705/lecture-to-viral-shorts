@@ -10,6 +10,7 @@ viral-ready **YouTube Shorts / Instagram Reels**:
   phrase, exactly timed), or Hinglish on request
 - original, royalty-free synthesized background music + whoosh/pop/flash effects
 - transparent logo watermark (top-right)
+- hook title card at the start that doubles as the thumbnail / reel cover (+ JPG)
 - neon "motion-designer showreel" maths motion graphics replacing the screen panel
 - viral file names, YouTube titles/descriptions/tags, Instagram captions/hashtags
 
@@ -40,6 +41,7 @@ scripts/captions.py         highlighted reel captions as PNG overlay track
 scripts/make_audio_assets.py  original music, whoosh, pop
 scripts/watermark.py        transparent logo watermark
 scripts/mg_engine.py        neon maths motion-graphics engine
+scripts/title_card.py       hook title card at the start + thumbnail JPG
 scripts/make_reel.py        final mix (captions, music, SFX, flashes, MG, watermark)
 examples/r2_scenes.py       full motion-graphics example (Coefficient of Determination)
 references/viral_copy.md    naming + posting copy templates

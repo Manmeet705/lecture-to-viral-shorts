@@ -108,6 +108,17 @@ mg, watermark → `<name> - Reel Edit.mp4` (keep the plain short too). Then veri
 stills at 4+ times (captions, highlight, watermark, MG), `ffmpeg -af volumedetect` (max ≈ −8 dB, no
 clipping), duration.
 
+### 9b. Hook title card + thumbnail (always)
+Every reel opens with a hook title card that doubles as the thumbnail/cover frame:
+`$PY scripts/title_card.py REEL.mp4 REEL.mp4 --title "<TOPIC>" --kicker "IN 30 SECONDS" --lines "<Q1?>,<Q2?>,<Q3?>" --pill "<THE HOOK/TRICK>"`
+- Title = the concept (≤12 chars); kicker = duration promise; lines = 1–4 short curiosity questions
+  or outcomes the short answers (≤10 chars each, shown in neon green/pink/yellow/purple);
+  pill = the hook angle in the caption language (e.g. "THE 2-FRIENDS TRICK" / "DO DOST WALA TRICK").
+- Card shows for 1.8 s and fades; audio and duration are unchanged so captions/MG stay in sync.
+  Keep `--thumb-at` (default 0.5 s) before the first caption word so the cover is clean.
+- Writes `<reel> - Thumbnail.jpg`. View it, and tell the user to pick 0:00.5 as the YouTube Shorts
+  cover frame or upload the JPG as the Instagram reel cover.
+
 ### 10. Viral names + posting copy
 Rename the finals using `references/viral_copy.md` (hook + duration + keyword + language + #Shorts;
 filesystem-safe: no `/ : ? * " < > |`). On request write the YouTube title/description/tags and the
